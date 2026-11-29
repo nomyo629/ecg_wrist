@@ -1,7 +1,7 @@
 """Tests for ecg_algorithms on synthetic ECG with known ground truth.
 
-Run:  python -m pytest tools/test_ecg_algorithms.py -q
-  or  python tools/test_ecg_algorithms.py
+Run:  python -m pytest algorithm/test_ecg_algorithms.py -q
+  or  python algorithm/test_ecg_algorithms.py
 """
 import sys
 from pathlib import Path

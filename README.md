@@ -35,7 +35,8 @@ firmware/
   CMakeLists.txt        CMake + Ninja build for the Arm GNU Toolchain
 tools/
   ecg_bin2csv.py        recording → CSV / plot
-  ecg_analyze.py        analysis CLI: QRS, HRV, quality, anomalies, arrhythmia → report / JSON / figure
+algorithm/              ECG analysis (Python, PC)
+  ecg_analyze.py        CLI: QRS, HRV, quality, anomalies, arrhythmia → report / JSON / figure
   ecg_algorithms.py     filters, Pan-Tompkins, HRV, signal quality, anomaly detector
   ecg_arrhythmia.py     rule-based arrhythmia classifier (12 findings)
   ecg_synth.py          synthetic ECG with ground truth; test_ecg_algorithms.py runs the tests
@@ -87,7 +88,7 @@ Do not enter DFU through BOOT0 on this board; that path skips the HSI trim. Reco
 
 ```sh
 python tools/ecg_bin2csv.py "E:/ECG_*.BIN" --plot
-python tools/ecg_analyze.py E:/ECG_0001.BIN --plot report.png    # full analysis
+python algorithm/ecg_analyze.py E:/ECG_0001.BIN --plot report.png    # full analysis
 ```
 
 ## Status

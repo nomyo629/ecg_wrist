@@ -21,7 +21,7 @@
 | 플래싱이 안 될 때 (DFU 오류) | [firmware/README.md → 플래싱 문제 해결](firmware/README.md#플래싱-문제-해결) |
 | **블로그 글: Black Pill DFU를 HSI 보정으로 살린 과정** | [한국어](docs/blog/stm32f411_dfu_hsi_rescue_ko.md) · [English](docs/blog/stm32f411_dfu_hsi_rescue_en.md) |
 | SD 기록 파일을 CSV · 그래프로 변환 | [tools/ecg_bin2csv.py](tools/ecg_bin2csv.py) |
-| **심전도 분석 알고리즘 (QRS 검출, HRV, 신호 품질, 이상 탐지, 부정맥 12종)** | [docs/ALGORITHMS.md](docs/ALGORITHMS.md) · 실행: `python tools/ecg_analyze.py 파일.BIN --plot out.png` |
+| **심전도 분석 알고리즘 (QRS 검출, HRV, 신호 품질, 이상 탐지, 부정맥 12종)** | [docs/ALGORITHMS.md](docs/ALGORITHMS.md) · 실행: `python algorithm/ecg_analyze.py 파일.BIN --plot out.png` |
 | **첫 기록 분석 그래프** | [docs/results/README.md](docs/results/README.md) |
 | 데이터시트 · 레퍼런스 매뉴얼 · 모듈 회로도 모음 | [docs/README.md](docs/README.md) |
 | 부품별 사양 요약 | [Black Pill](docs/01_STM32F411_BlackPill/README.md) · [ADS1220](docs/02_ADS1220/README.md) · [AD8232](docs/03_AD8232/README.md) |

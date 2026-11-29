@@ -6,19 +6,19 @@ Python tools that analyse the `ECG_nnnn.BIN` recordings. They need only numpy, s
 
 | File | Contents |
 |---|---|
-| [tools/ecg_algorithms.py](../tools/ecg_algorithms.py) | filters, Pan-Tompkins QRS detection, HRV, signal quality, anomaly detector |
-| [tools/ecg_arrhythmia.py](../tools/ecg_arrhythmia.py) | rule-based arrhythmia classifier (12 findings + normal sinus rhythm) |
-| [tools/ecg_analyze.py](../tools/ecg_analyze.py) | command-line tool: report, JSON, 4-panel figure, C filter export |
-| [tools/ecg_synth.py](../tools/ecg_synth.py) | synthetic ECG with known ground truth (all rhythm events below) |
-| [tools/test_ecg_algorithms.py](../tools/test_ecg_algorithms.py) | 9 tests on synthetic data |
+| [algorithm/ecg_algorithms.py](../algorithm/ecg_algorithms.py) | filters, Pan-Tompkins QRS detection, HRV, signal quality, anomaly detector |
+| [algorithm/ecg_arrhythmia.py](../algorithm/ecg_arrhythmia.py) | rule-based arrhythmia classifier (12 findings + normal sinus rhythm) |
+| [algorithm/ecg_analyze.py](../algorithm/ecg_analyze.py) | command-line tool: report, JSON, 4-panel figure, C filter export |
+| [algorithm/ecg_synth.py](../algorithm/ecg_synth.py) | synthetic ECG with known ground truth (all rhythm events below) |
+| [algorithm/test_ecg_algorithms.py](../algorithm/test_ecg_algorithms.py) | 9 tests on synthetic data |
 
 ## Quick start
 
 ```sh
-python tools/ecg_analyze.py log/ECG_0007.BIN --plot out.png --json out.json
-python tools/ecg_analyze.py --synthetic mixed --plot demo.png     # no recording needed
-python tools/ecg_analyze.py --export-c                            # real-time filter for the firmware
-python tools/test_ecg_algorithms.py                               # or: python -m pytest tools/
+python algorithm/ecg_analyze.py log/ECG_0007.BIN --plot out.png --json out.json
+python algorithm/ecg_analyze.py --synthetic mixed --plot demo.png     # no recording needed
+python algorithm/ecg_analyze.py --export-c                            # real-time filter for the firmware
+python algorithm/test_ecg_algorithms.py                               # or: python -m pytest algorithm/
 ```
 
 Options: `--mains 50` for 50 Hz countries, `--skip N` to drop the first N seconds, `--zoom T0 T1` for the ECG panel.

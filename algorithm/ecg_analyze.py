@@ -3,11 +3,11 @@
 anomalies and arrhythmia classification, with a text report, JSON and a plot.
 
 Usage:
-    python tools/ecg_analyze.py log/ECG_0007.BIN                    # report to the console
-    python tools/ecg_analyze.py log/ECG_0007.BIN --plot out.png     # + 4-panel figure
-    python tools/ecg_analyze.py log/ECG_0007.BIN --json out.json    # + machine-readable result
-    python tools/ecg_analyze.py --synthetic pvc --plot demo.png     # demo on synthetic ECG
-    python tools/ecg_analyze.py --export-c                          # real-time filter as C table
+    python algorithm/ecg_analyze.py log/ECG_0007.BIN                    # report to the console
+    python algorithm/ecg_analyze.py log/ECG_0007.BIN --plot out.png     # + 4-panel figure
+    python algorithm/ecg_analyze.py log/ECG_0007.BIN --json out.json    # + machine-readable result
+    python algorithm/ecg_analyze.py --synthetic pvc --plot demo.png     # demo on synthetic ECG
+    python algorithm/ecg_analyze.py --export-c                          # real-time filter as C table
 
 Synthetic demo cases: normal brady tachy af svt avb1 avb2 pause pac pvc bigeminy trigeminy vt mixed
 
@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))     # ecg_bin2csv (BIN reader)
 import ecg_algorithms as ea      # noqa: E402
 import ecg_arrhythmia as ar      # noqa: E402
 
