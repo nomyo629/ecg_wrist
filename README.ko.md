@@ -2,6 +2,10 @@
 
 [English](README.md) | **한국어**
 
+![첫 기록: 60 Hz 잡음 제거 후 심박](docs/results/ecg_0007_filtered.png)
+
+*이 장치로 처음 기록한 심전도 (2026-11-23): 60 Hz 전원 잡음을 걸러낸 뒤 76 bpm 박동. 자세한 설명과 한계: [docs/results/](docs/results/README.md)*
+
 손목형 심전도(ECG) 기록 장치: **AD8232** (아날로그 프론트엔드) → **ADS1220** (24-bit ADC, 1000 SPS) → **STM32F411 Black Pill** → **microSD**
 
 ## 바로 가기
@@ -17,6 +21,7 @@
 | 플래싱이 안 될 때 (DFU 오류) | [firmware/README.md → 플래싱 문제 해결](firmware/README.md#플래싱-문제-해결) |
 | **블로그 글: Black Pill DFU를 HSI 보정으로 살린 과정** | [한국어](docs/blog/stm32f411_dfu_hsi_rescue_ko.md) · [English](docs/blog/stm32f411_dfu_hsi_rescue_en.md) |
 | SD 기록 파일을 CSV · 그래프로 변환 | [tools/ecg_bin2csv.py](tools/ecg_bin2csv.py) |
+| **첫 기록 분석 그래프** | [docs/results/README.md](docs/results/README.md) |
 | 데이터시트 · 레퍼런스 매뉴얼 · 모듈 회로도 모음 | [docs/README.md](docs/README.md) |
 | 부품별 사양 요약 | [Black Pill](docs/01_STM32F411_BlackPill/README.md) · [ADS1220](docs/02_ADS1220/README.md) · [AD8232](docs/03_AD8232/README.md) |
 

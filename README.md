@@ -2,6 +2,10 @@
 
 **English** | [한국어](README.ko.md)
 
+![First recording: heartbeat recovered after 60 Hz notch and band-pass filtering](docs/results/ecg_0007_filtered.png)
+
+*First recording from this device (2026-11-23): heartbeat at 76 bpm after removing 60 Hz mains interference. Details and current limitations: [docs/results/](docs/results/README.md).*
+
 A wrist-worn ECG recorder built from low-cost parts, with bare-metal firmware for the STM32F411:
 
 ```
@@ -36,6 +40,7 @@ docs/
   ad8232_2electrode_schematic.svg   2-electrode AD8232 front end (datasheet Fig. 62 + 66)
   AD8232_2ELECTRODE_MOD.md          converting the SparkFun-style module to 2 electrodes
   blog/                 write-up of the DFU / HSI investigation (EN + KO)
+  results/              analysis plots of the first recording
 WORKLOG.md              dated progress log and next steps
 ```
 
@@ -81,6 +86,7 @@ python tools/ecg_bin2csv.py "E:/ECG_*.BIN" --plot
 ## Status
 
 - Working on hardware: KEY-based USB updates, ADS1220 SPI, SD logging, lead-off segmentation, boot diagnostics.
+- First result: a regular heartbeat recovered from the first recording ([docs/results/](docs/results/README.md)).
 - In progress: getting a clean ECG trace. Recordings so far show mains (60 Hz) interference and a weak heartbeat, traced to electrode contact during the tests (the AD8232 output reads 1.65 V with electrodes on and 0.5 V with them off).
 - Next: convert the AD8232 module to a 2-electrode (wrist + finger) configuration.
 
