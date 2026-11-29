@@ -1,0 +1,30 @@
+# Build output
+firmware/build/
+firmware/tools/hsi_trim_dfu/*.elf
+firmware/tools/hsi_trim_dfu/*.bin
+
+# Personal ECG recordings (biometric data) - never publish
+log/
+*.BIN
+*.csv
+
+# Third-party datasheets, reference manuals, schematics and 3D models:
+# copyrighted by their vendors (ST, TI, ADI, WeAct, SparkFun). Links are in docs/README.md.
+*.pdf
+*.PDF
+*.step
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# READMEs copied verbatim from vendor repositories (license unclear)
+docs/01_STM32F411_BlackPill/board/WeAct_*.md
+docs/03_AD8232/board/SparkFun_README.md

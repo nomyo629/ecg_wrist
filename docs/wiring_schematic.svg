@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1170" width="1440" height="1170" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+  <defs>
+    <style>
+      .bg{fill:#fffdf8}
+      .box{fill:#eef5ff;stroke:#1f2a44;stroke-width:3}
+      .div{stroke:#1f2a44;stroke-width:2}
+      .ref{font-size:16px;font-weight:bold;fill:#1f2a44}
+      .name{font-size:26px;font-weight:bold;fill:#1f2a44}
+      .pin{font-size:21px;fill:#1f2a44}
+      .pwr{font-size:15px;fill:#1f2a44}
+      .bus{font-size:17px;font-weight:bold;fill:#1f2a44}
+      .note{font-size:15px;fill:#1f2a44}
+      .wire{stroke:#1a6b4f;stroke-width:3;fill:none}
+      .dash{stroke:#1a6b4f;stroke-width:3;fill:none;stroke-dasharray:9 6}
+      .vcc{stroke:#b03030;stroke-width:3;fill:none}
+      .vcct{font-size:17px;font-weight:bold;fill:#b03030}
+      .gnd{stroke:#1f2a44;stroke-width:3;fill:none}
+      .new{fill:#c77700;font-size:13px;font-weight:bold}
+    </style>
+    <g id="vcc"><path class="vcc" d="M0 0 V38 M-12 38 H12"/><text class="vcct" x="0" y="64" text-anchor="middle">+3.3 V</text></g>
+    <g id="gnd"><path class="gnd" d="M0 0 V40 M-13 40 H13 M-8 46 H8 M-3 52 H3"/></g>
+  </defs>
+
+  <rect class="bg" width="1440" height="1170"/>
+  <text x="48" y="66" font-size="38" font-weight="bold" fill="#1f2a44">ECG / Module Wiring Schematic</text>
+  <text x="48" y="106" font-size="21" fill="#1f2a44">AD8232  /  ADS1220  /  STM32F411 Black Pill  /  microSD SPI   —  rev. 2: AD8232 LO+ / LO− / SDN added</text>
+
+  <!-- U1 AD8232 -->
+  <rect class="box" x="50" y="147" width="275" height="293"/>
+  <line class="div" x1="50" y1="228" x2="325" y2="228"/>
+  <text class="ref" x="66" y="176">U1</text>
+  <text class="name" x="187" y="211" text-anchor="middle">AD8232</text>
+  <text class="pin" x="311" y="286" text-anchor="end">OUTPUT</text>
+  <text class="pin" x="311" y="338" text-anchor="end">LO+</text>
+  <text class="pin" x="311" y="372" text-anchor="end">LO−</text>
+  <text class="pin" x="311" y="406" text-anchor="end">SDN</text>
+  <text class="pwr" x="115" y="429" text-anchor="middle">3.3V</text>
+  <text class="pwr" x="240" y="429" text-anchor="middle">GND</text>
+  <use href="#vcc" x="115" y="440"/>
+  <use href="#gnd" x="240" y="440"/>
+
+  <!-- U2 ADS1220 -->
+  <rect class="box" x="452" y="147" width="293" height="301"/>
+  <line class="div" x1="452" y1="228" x2="745" y2="228"/>
+  <text class="ref" x="468" y="176">U2</text>
+  <text class="name" x="598" y="211" text-anchor="middle">ADS1220</text>
+  <text class="pin" x="464" y="286">AIN0</text>
+  <text class="pin" x="731" y="259" text-anchor="end">SCLK</text>
+  <text class="pin" x="731" y="293" text-anchor="end">DIN</text>
+  <text class="pin" x="731" y="327" text-anchor="end">DOUT/DRDY</text>
+  <text class="pin" x="731" y="361" text-anchor="end">CS</text>
+  <text class="pin" x="731" y="395" text-anchor="end">DRDY</text>
+  <text class="pwr" x="515" y="429" text-anchor="middle">AVDD / DVDD</text>
+  <text class="pwr" x="640" y="429" text-anchor="middle">AVSS / DGND</text>
+  <use href="#vcc" x="515" y="448"/>
+  <use href="#gnd" x="640" y="448"/>
+
+  <!-- J1 microSD -->
+  <rect class="box" x="452" y="790" width="293" height="246"/>
+  <line class="div" x1="452" y1="871" x2="745" y2="871"/>
+  <text class="ref" x="468" y="819">J1</text>
+  <text class="name" x="598" y="854" text-anchor="middle">microSD SPI</text>
+  <text class="pin" x="731" y="900" text-anchor="end">SCK / CLK</text>
+  <text class="pin" x="731" y="934" text-anchor="end">MOSI / DI</text>
+  <text class="pin" x="731" y="968" text-anchor="end">MISO / DO</text>
+  <text class="pin" x="731" y="1002" text-anchor="end">CS</text>
+  <text class="pwr" x="515" y="1018" text-anchor="middle">VCC</text>
+  <text class="pwr" x="640" y="1018" text-anchor="middle">GND</text>
+  <use href="#vcc" x="515" y="1036"/>
+  <use href="#gnd" x="640" y="1036"/>
+
+  <!-- U3 STM32F411 -->
+  <rect class="box" x="1041" y="147" width="348" height="889"/>
+  <line class="div" x1="1041" y1="228" x2="1389" y2="228"/>
+  <text class="ref" x="1058" y="176">U3</text>
+  <text class="name" x="1215" y="211" text-anchor="middle">STM32F411</text>
+  <text class="pin" x="1054" y="259">PA5</text>
+  <text class="pin" x="1054" y="293">PA7</text>
+  <text class="pin" x="1054" y="327">PA6</text>
+  <text class="pin" x="1054" y="361">PA4</text>
+  <text class="pin" x="1054" y="395">PB0</text>
+  <text class="pin" x="1054" y="553">PB1</text>
+  <text class="pin" x="1054" y="583">PB10</text>
+  <text class="pin" x="1054" y="613">PA8</text>
+  <text class="pin" x="1054" y="900">PB13</text>
+  <text class="pin" x="1054" y="934">PB15</text>
+  <text class="pin" x="1054" y="968">PB14</text>
+  <text class="pin" x="1054" y="1002">PB12</text>
+  <text class="pwr" x="1120" y="1018" text-anchor="middle">3V3</text>
+  <text class="pwr" x="1245" y="1018" text-anchor="middle">GND</text>
+  <use href="#vcc" x="1120" y="1036"/>
+  <use href="#gnd" x="1245" y="1036"/>
+
+  <!-- Analog -->
+  <path class="wire" d="M325 278 H452"/>
+
+  <!-- SPI1 -->
+  <text class="bus" x="891" y="242" text-anchor="middle">SPI1</text>
+  <path class="wire" d="M745 251 H1041 M745 285 H1041 M745 319 H1041 M745 353 H1041"/>
+  <path class="wire" d="M745 387 H1041"/>
+  <text class="note" x="891" y="417" text-anchor="middle">Required: DRDY → PB0 (EXTI0)</text>
+
+  <!-- NEW: lead-off + shutdown -->
+  <text class="bus" x="891" y="531" text-anchor="middle">GPIO (lead-off / shutdown)</text>
+  <path class="wire" d="M325 330 H400 V545 H1041"/>
+  <path class="wire" d="M325 364 H380 V575 H1041"/>
+  <path class="wire" d="M325 398 H360 V605 H1041"/>
+  <text class="new" x="1000" y="540" text-anchor="end">IN</text>
+  <text class="new" x="1000" y="570" text-anchor="end">IN</text>
+  <text class="new" x="1000" y="600" text-anchor="end">OUT</text>
+
+  <!-- R1 pull-up on SDN -->
+  <circle cx="900" cy="605" r="6" fill="#1a6b4f"/>
+  <path class="wire" d="M900 605 V630"/>
+  <rect x="889" y="630" width="22" height="60" fill="#fffdf8" stroke="#1f2a44" stroke-width="3"/>
+  <path class="wire" d="M900 690 V700"/>
+  <use href="#vcc" x="900" y="700"/>
+  <text class="pwr" x="925" y="655" font-weight="bold">R1</text>
+  <text class="pwr" x="925" y="675">10 kΩ pull-up</text>
+
+  <!-- SPI2 -->
+  <text class="bus" x="891" y="883" text-anchor="middle">SPI2</text>
+  <path class="wire" d="M745 892 H1041 M745 926 H1041 M745 960 H1041 M745 994 H1041"/>
+
+  <text class="note" x="48" y="1145" font-size="18">Identical +3.3 V and ground symbols share the same respective rails.  LO+/LO− are push-pull outputs (no pull resistor needed).</text>
+</svg>
