@@ -1,50 +1,58 @@
-# hsi_trim_dfu — Black Pill USB DFU 살리기용 테스트 펌웨어 (504 바이트)
+# hsi_trim_dfu: test firmware to rescue Black Pill USB DFU (504 bytes)
 
-## ✅ 결과 (2026-11-23, 첫 번째 보드 SN 3193356A3435)
+**English** | [한국어](README.ko.md)
 
-- LED: **짧게 9번** → **HSI가 약 4.5% 빠름** (데이터시트 사양 ±1%@25 °C, ±4%@−10–85 °C를 넘음)
-- 부트로더는 25 MHz를 약 23.9 MHz(→ 24 MHz)로 잘못 읽어 USB 클럭이 약 4% 어긋났던 것
-- 테스트 펌웨어로 HSI 보정 → KEY로 부트로더 점프 → **ECG 펌웨어 전체(10.9 KB) DFU 쓰기 + 검증 성공**
-- **부트로더는 점프 후에도 HSITRIM 보정값을 유지함** (확인됨)
+## Result (2026-11-23, first board, SN 3193356A3435)
 
-## 왜 필요한가
-AN2606 Rev 40 (Table 60)에 따르면 ROM 부트로더는 **HSI(내부 RC)로 돌아가는 TIM11로 HSE(25 MHz 크리스털)를 재서** USB 클럭을 만듭니다.
-HSI가 몇 % 틀어지면 25 MHz를 잘못 읽어 USB 클럭이 어긋나고, DFU 쓰기 도중 패킷이 사라집니다 (`../../FLASHING.md` 참고).
+- **LED:** 9 short blinks, meaning the **HSI is about 4.5 % fast**. The datasheet allows ±1 % at 25 °C and ±4 % over −10 to 85 °C.
+- **Effect:** the bootloader read the 25 MHz crystal as about 23.9 MHz (rounded to 24 MHz), so the USB clock was off by about 4 %.
+- **Fix confirmed:** the test firmware trimmed the HSI, then KEY jumped to the bootloader, and **the complete ECG firmware (10.9 KB) was written over DFU and verified**.
+- **The bootloader keeps the HSITRIM value after the jump** (confirmed).
 
-이 펌웨어는 512바이트 안에 들어가서 DFU로도 쓸 수 있고, 다음을 합니다.
-1. 크리스털(정확)을 기준으로 **HSI 오차를 측정** (부트로더와 같은 TIM11 + HSE/25 경로)
-2. **LED로 오차를 표시**
-3. HSITRIM 0–31을 모두 시험해서 **16 MHz에 가장 가까운 값으로 보정**
-4. KEY를 누르면 **보정된 HSI 상태로 ROM 부트로더(0x1FFF0000)로 점프** → DFU 재시도
+The same trim-and-jump code now lives in the main firmware (`src/dfu_entry.c`, KEY + NRST). This tool is only needed when the application in flash is broken.
 
-⚠️ 부트로더가 시작하면서 HSITRIM을 기본값으로 되돌리는지는 문서에 없습니다. 되돌리면 4번 효과는 없지만, 1–2번으로 원인(HSI 오차)은 확인할 수 있습니다.
+## Why it is needed
 
-## LED 표시 (PC13 파란 LED, 반복)
-| 패턴 | 의미 |
+According to AN2606 Rev 40 (Table 60), the ROM bootloader **measures the HSE (25 MHz crystal) with TIM11 running from the HSI (internal RC)** to set up the USB clock. If the HSI is off by a few percent, it misreads 25 MHz, the USB clock is wrong, and packets are lost during DFU writes (see `../../FLASHING.md`).
+
+This firmware fits within 512 bytes, so it can be written even over the broken DFU link. It:
+1. **measures the HSI error** against the crystal, using the same TIM11 + HSE/25 path as the bootloader;
+2. **shows the error on the LED**;
+3. tries every HSITRIM value 0–31 and **keeps the one closest to 16 MHz**;
+4. on a KEY press, **jumps to the ROM bootloader (0x1FFF0000) with the trimmed HSI**, ready for a DFU retry.
+
+⚠️ AN2606 does not say whether the bootloader resets HSITRIM when it starts. If it did, step 4 would have no effect, but steps 1–2 would still identify the cause. On this board, the trim was kept.
+
+## LED codes (PC13 blue LED, repeating)
+
+| Pattern | Meaning |
 |---|---|
-| **짧게 N번** (약 0.1–0.2초) | HSI가 **약 N × 0.5% 빠름** |
-| **길게 N번** (짧은 것의 3배) | HSI가 **약 N × 0.5% 느림** |
-| 아주 길게 1번 | HSI 오차 ±0.25% 이내 (정상) |
-| 아주 빠른 깜빡임이 계속 | 25 MHz 크리스털(HSE)이 시작되지 않음 |
-| 3초 넘게 꺼진 채 | TIM11 측정 경로가 동작하지 않음 |
+| **N short** blinks (about 0.1–0.2 s each) | HSI about **N × 0.5 % fast** |
+| **N long** blinks (3× the short ones) | HSI about **N × 0.5 % slow** |
+| 1 very long blink | HSI error within ±0.25 % (normal) |
+| Continuous very fast blinking | The 25 MHz crystal (HSE) did not start |
+| Off for more than 3 s | The TIM11 measurement path does not work |
 
-부트로더가 25 MHz와 24/26 MHz를 구분하려면 HSI 오차가 약 ±2% 이내여야 하므로, **4번(2%) 이상 깜빡이면 원인 확정**에 가깝습니다.
+The bootloader can only tell 25 MHz from 24 or 26 MHz if the HSI is within about ±2 %. **Four or more blinks (2 % or more)** therefore almost confirms the cause.
 
-## 빌드
+## Build
+
 ```powershell
 cd C:\codes\ECG_Wrist\firmware\tools\hsi_trim_dfu
 & "C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin\arm-none-eabi-gcc.exe" -mcpu=cortex-m4 -mthumb -Os -ffreestanding -nostdlib -nostartfiles -fno-builtin -DSTM32F411xE -I..\..\vendor\cmsis\core -I..\..\vendor\cmsis\device -T link.ld -Wl,--gc-sections main.c -o hsi_trim_dfu.elf
 & "C:\Program Files (x86)\Arm GNU Toolchain arm-none-eabi\14.2 rel1\bin\arm-none-eabi-objcopy.exe" -O binary hsi_trim_dfu.elf hsi_trim_dfu.bin
 ```
-결과: `hsi_trim_dfu.bin` 504 바이트
 
-## 사용 순서
-1. **DFU 진입 ①** (A10–GND 연결, BOOT0 + NRST) → 섹터 0 삭제:
+Result: `hsi_trim_dfu.bin`, 504 bytes.
+
+## Procedure
+
+1. **Enter DFU (1st time):** A10 tied to GND, then BOOT0 + NRST. Erase sector 0:
    `STM32_Programmer_CLI -c port=usb1 -e 0`
-2. **DFU 진입 ②** → 테스트 펌웨어 쓰기 (512바이트 이하라 한 번에 써짐):
+2. **Enter DFU (2nd time)** and write the test firmware. It is under 512 bytes, so it goes through in one transfer:
    `STM32_Programmer_CLI -c port=usb1 -w hsi_trim_dfu.bin 0x08000000 --skipErase -v`
-3. **BOOT0 없이 NRST** → 펌웨어 실행 → **LED 패턴 확인** (짧게/길게, 몇 번인지)
-4. **KEY를 LED가 멈출 때까지 누르고 있기** → 부트로더로 점프 (Windows에 "STM32 BOOTLOADER"가 다시 나타남)
-5. 그 상태에서 원래 펌웨어 쓰기:
+3. **Press NRST without BOOT0** to run the firmware, then **read the LED pattern** (short or long, and how many).
+4. **Hold KEY until the LED stops.** The firmware jumps to the bootloader, and "STM32 BOOTLOADER" reappears in Windows.
+5. Write the real firmware:
    `STM32_Programmer_CLI -c port=usb1 -w ..\..\build\ecg_wrist.hex -v`
-6. 실패하면 1번부터 다시 (5번이 섹터 0을 지우므로 테스트 펌웨어도 지워짐)
+6. If it fails, start again from step 1. Step 5 erases sector 0, so the test firmware is gone too.

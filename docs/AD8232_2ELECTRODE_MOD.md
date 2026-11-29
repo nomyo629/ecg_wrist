@@ -3,7 +3,7 @@
 SparkFun AD8232 모듈(또는 같은 설계의 호환 모듈)을 **손목 + 손가락 2전극**으로 쓰도록 바꾸는 방법입니다.
 칩은 건드리지 않고 **0 Ω 저항 위치 두 곳과 납땜 점퍼 하나**만 바꿉니다.
 
-- 근거: SparkFun 모듈 회로도 [`03_AD8232/board/SparkFun_AD8232_breakout_schematic.pdf`](03_AD8232/board/SparkFun_AD8232_breakout_schematic.pdf) (v10, 2014-07-15), AD8232 데이터시트 Rev. A Figure 51 · 62 (17 · 19 · 24쪽)
+- 근거: SparkFun 모듈 회로도 [`03_AD8232/board/SparkFun_AD8232_breakout_schematic.pdf`](https://github.com/sparkfun/AD8232_Heart_Rate_Monitor) (저장소에는 없음, SparkFun 원본 링크) (v10, 2014-07-15), AD8232 데이터시트 Rev. A Figure 51 · 62 (17 · 19 · 24쪽)
 - 상태: 회로도와 데이터시트로 확인한 절차이고, **실물 개조는 아직 해보지 않았습니다.** 클론 모듈은 부품 번호와 위치가 다를 수 있으니 실물과 회로도를 꼭 대조하세요.
 
 ---

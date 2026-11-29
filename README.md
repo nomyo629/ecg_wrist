@@ -51,7 +51,7 @@ docs/
 WORKLOG.md              dated progress log and next steps
 ```
 
-Most design notes in `docs/` and `firmware/` are written in Korean; the blog post is available in English.
+Folder READMEs are in English with a Korean version (`README.ko.md`) next to each. The detailed design notes (`docs/WIRING.md`, `docs/AD8232_2ELECTRODE_MOD.md`, `firmware/FLASHING.md`, `WORKLOG.md`) are in Korean; the blog post is available in both.
 
 ## Hardware
 
