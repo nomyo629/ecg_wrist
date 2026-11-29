@@ -23,6 +23,7 @@ The firmware is written directly against the CMSIS register headers (no HAL, no 
 - **Rescuing a board whose USB DFU was broken.** On this Black Pill, DFU could connect, read and erase, but every write failed. Measurement showed the chip's **HSI oscillator was +4.5 % fast** (outside the datasheet limits), so the ROM bootloader misread the 25 MHz crystal and produced a bad USB clock. A **504-byte** firmware, small enough to get through the broken link, measures the HSI against the crystal with TIM11, trims it, and jumps into the ROM bootloader, which keeps the trim. The same code now lives in the application: **hold KEY + press NRST** → trimmed HSI → USB DFU. Full write-up: [docs/blog/stm32f411_dfu_hsi_rescue_en.md](docs/blog/stm32f411_dfu_hsi_rescue_en.md).
 - **On-board diagnostics.** At boot the firmware measures every ADS1220 input plus its internal supply monitor and shorted-input check, and writes the results to `ADC_DIAG.TXT`, which helps tell wiring problems apart from firmware problems.
 - **PC tooling.** [tools/ecg_bin2csv.py](tools/ecg_bin2csv.py) converts the binary recordings to CSV and plots a session on a common time axis.
+- **ECG analysis algorithms (Python).** Pan-Tompkins QRS detection, HRV (time and frequency domain), per-window signal quality, an anomaly detector and a rule-based classifier for 12 arrhythmia findings, plus a causal real-time filter that exports C coefficients for the firmware. Validated on synthetic ECG with known ground truth (9 tests). Details: [docs/ALGORITHMS.md](docs/ALGORITHMS.md).
 
 ## Repository layout
 
@@ -34,6 +35,10 @@ firmware/
   CMakeLists.txt        CMake + Ninja build for the Arm GNU Toolchain
 tools/
   ecg_bin2csv.py        recording → CSV / plot
+  ecg_analyze.py        analysis CLI: QRS, HRV, quality, anomalies, arrhythmia → report / JSON / figure
+  ecg_algorithms.py     filters, Pan-Tompkins, HRV, signal quality, anomaly detector
+  ecg_arrhythmia.py     rule-based arrhythmia classifier (12 findings)
+  ecg_synth.py          synthetic ECG with ground truth; test_ecg_algorithms.py runs the tests
 docs/
   WIRING.md             pin map, ADS1220 register settings, design notes
   wiring_schematic.svg  module wiring diagram
@@ -41,6 +46,7 @@ docs/
   AD8232_2ELECTRODE_MOD.md          converting the SparkFun-style module to 2 electrodes
   blog/                 write-up of the DFU / HSI investigation (EN + KO)
   results/              analysis plots of the first recording
+  ALGORITHMS.md         how the analysis algorithms work, with validation results
 WORKLOG.md              dated progress log and next steps
 ```
 
@@ -81,6 +87,7 @@ Do not enter DFU through BOOT0 on this board; that path skips the HSI trim. Reco
 
 ```sh
 python tools/ecg_bin2csv.py "E:/ECG_*.BIN" --plot
+python tools/ecg_analyze.py E:/ECG_0001.BIN --plot report.png    # full analysis
 ```
 
 ## Status
