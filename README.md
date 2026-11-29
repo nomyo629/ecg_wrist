@@ -1,40 +1,94 @@
 # ECG_Wrist
 
-손목형 심전도(ECG) 기록 장치: **AD8232** (아날로그 프론트엔드) → **ADS1220** (24-bit ADC, 1000 SPS) → **STM32F411 Black Pill** → **microSD**
+**English** | [한국어](README.ko.md)
 
-## 바로 가기
-
-| 찾는 것 | 문서 |
-|---|---|
-| **AD8232 모듈 2전극 개조 (단계별, 그림 포함)** | [docs/AD8232_2ELECTRODE_MOD.md](docs/AD8232_2ELECTRODE_MOD.md) |
-| 모듈 간 배선표, ADS1220 레지스터 설정, 2전극 회로 원리 | [docs/WIRING.md](docs/WIRING.md) |
-| 배선도 (AD8232 · ADS1220 · Black Pill · microSD) | [docs/wiring_schematic.svg](docs/wiring_schematic.svg) |
-| AD8232 2전극 전체 회로도 (직접 보드를 만들 때) | [docs/ad8232_2electrode_schematic.svg](docs/ad8232_2electrode_schematic.svg) |
-| **CubeProgrammer로 펌웨어 올리기 (GUI, 단계별)** | [firmware/FLASHING.md](firmware/FLASHING.md) |
-| 펌웨어 빌드 · 동작 · 파일 형식 · LED 의미 | [firmware/README.md](firmware/README.md) |
-| 플래싱이 안 될 때 (DFU 오류) | [firmware/README.md → 플래싱 문제 해결](firmware/README.md#플래싱-문제-해결) |
-| **블로그 글: Black Pill DFU를 HSI 보정으로 살린 과정** | [한국어](docs/blog/stm32f411_dfu_hsi_rescue_ko.md) · [English](docs/blog/stm32f411_dfu_hsi_rescue_en.md) |
-| SD 기록 파일을 CSV · 그래프로 변환 | [tools/ecg_bin2csv.py](tools/ecg_bin2csv.py) |
-| 데이터시트 · 레퍼런스 매뉴얼 · 모듈 회로도 모음 | [docs/README.md](docs/README.md) |
-| 부품별 사양 요약 | [Black Pill](docs/01_STM32F411_BlackPill/README.md) · [ADS1220](docs/02_ADS1220/README.md) · [AD8232](docs/03_AD8232/README.md) |
-
-## 현재 상태 (2026-11-23 종료 시점)
-
-**자세한 경과와 다음 할 일: [WORKLOG.md](WORKLOG.md)**
-
-- **보드:** 첫 번째 Black Pill (SN 3193356A3435) — 주 개발 보드. **A10–GND 연결 필수**
-- **업데이트:** KEY + NRST → HSI 보정 → USB DFU (BOOT0 사용 금지). 원인은 이 보드의 HSI +4.5% 오차
-- **펌웨어:** ECG 기록 + KEY DFU + 부팅 시 ADC 진단, 3전극 설정 (`AD8232_TWO_ELECTRODE 0`)
-- **동작 확인됨:** ADS1220 SPI 통신, SD 기록, 구간 분할, 샘플 누락 0
-- **AD8232:** 출력이 전극 붙임 1.65 V / 뗌 0.5 V로 정상. 모듈은 개조 전 (3전극)
-- **남은 문제:** 전극을 붙이고 다시 켰을 때 진단·기록이 갱신되지 않음 (SD 인식 의심, LED 패턴 미확인), LO+/LO− 신호 확인 필요
-- 검토 후 보류: 정품 ST-Link·NUCLEO, ESP32-C3 (주문 취소)
-
-## 폴더
+A wrist-worn ECG recorder built from low-cost parts, with bare-metal firmware for the STM32F411:
 
 ```
-ECG_Wrist/
-├── docs/       데이터시트, 배선, 회로도, 개조 가이드
-├── firmware/   STM32F411 펌웨어 (CMake + Arm GNU Toolchain, CMSIS, FatFs)
-└── tools/      PC용 변환 스크립트
+electrodes ─► AD8232 ─► ADS1220 ─────► STM32F411 ─────► microSD
+              analog    24-bit ADC     "Black Pill"     FAT32 files
+              front end 1000 SPS, SPI  CMSIS + FatFs    one file per segment
 ```
+
+The firmware is written directly against the CMSIS register headers (no HAL, no CubeMX) and is about 13 KB.
+
+## Highlights
+
+- **Interrupt-driven acquisition.** The ADS1220's DRDY line triggers an EXTI interrupt every ~1 ms, the ISR reads 3 bytes over SPI1 and pushes the sample into an 8192-entry ring buffer. SD writes run in the main loop over SPI2 with DMA, so a slow card cannot cause dropped samples. Measured on hardware: 0 dropped samples, peak buffer use 20–57 ms.
+- **Lead-off aware recording.** When the AD8232 reports an electrode off, the current file is closed and the ADC is powered down. When the electrodes are back, the firmware discards the 1.5 s filter-settling window and starts a new file. Each file header carries session, segment and start-time fields so the segments line up on one time axis.
+- **Rescuing a board whose USB DFU was broken.** On this Black Pill, DFU could connect, read and erase, but every write failed. Measurement showed the chip's **HSI oscillator was +4.5 % fast** (outside the datasheet limits), so the ROM bootloader misread the 25 MHz crystal and produced a bad USB clock. A **504-byte** firmware, small enough to get through the broken link, measures the HSI against the crystal with TIM11, trims it, and jumps into the ROM bootloader, which keeps the trim. The same code now lives in the application: **hold KEY + press NRST** → trimmed HSI → USB DFU. Full write-up: [docs/blog/stm32f411_dfu_hsi_rescue_en.md](docs/blog/stm32f411_dfu_hsi_rescue_en.md).
+- **On-board diagnostics.** At boot the firmware measures every ADS1220 input plus its internal supply monitor and shorted-input check, and writes the results to `ADC_DIAG.TXT`, which helps tell wiring problems apart from firmware problems.
+- **PC tooling.** [tools/ecg_bin2csv.py](tools/ecg_bin2csv.py) converts the binary recordings to CSV and plots a session on a common time axis.
+
+## Repository layout
+
+```
+firmware/
+  src/                  application (acquisition, ADS1220, AD8232, SD + FatFs glue, DFU entry)
+  tools/hsi_trim_dfu/   504-byte HSI-trim rescue firmware
+  vendor/               CMSIS (Arm, ST) and FatFs (elm-chan), unmodified except ffconf.h
+  CMakeLists.txt        CMake + Ninja build for the Arm GNU Toolchain
+tools/
+  ecg_bin2csv.py        recording → CSV / plot
+docs/
+  WIRING.md             pin map, ADS1220 register settings, design notes
+  wiring_schematic.svg  module wiring diagram
+  ad8232_2electrode_schematic.svg   2-electrode AD8232 front end (datasheet Fig. 62 + 66)
+  AD8232_2ELECTRODE_MOD.md          converting the SparkFun-style module to 2 electrodes
+  blog/                 write-up of the DFU / HSI investigation (EN + KO)
+WORKLOG.md              dated progress log and next steps
+```
+
+Most design notes in `docs/` and `firmware/` are written in Korean; the blog post is available in English.
+
+## Hardware
+
+| Part | Role | Interface |
+|---|---|---|
+| WeAct-style **STM32F411CEU6** Black Pill (25 MHz HSE) | MCU, 96 MHz | – |
+| **ADS1220** (TI) | 24-bit ΔΣ ADC, AIN0 single-ended, VREF = AVDD | SPI1 (PA4–PA7), DRDY on PB0 |
+| **AD8232** module (SparkFun-style) | ECG front end, 0.5–40 Hz, gain ≈ 1100 | OUTPUT → ADS1220 AIN0, LO+ PB1, LO− PB10, SDN PA8 |
+| microSD (3.3 V) | storage, FAT32 | SPI2 (PB12–PB15) + DMA |
+
+Full pin map: [docs/WIRING.md](docs/WIRING.md). PA10 must be tied to GND on this board for reliable bootloader entry.
+
+## Build
+
+Requirements: Arm GNU Toolchain (arm-none-eabi-gcc 14.x), CMake ≥ 3.20, Ninja.
+
+```sh
+cd firmware
+cmake -S . -B build -G Ninja
+cmake --build build        # → build/ecg_wrist.elf / .bin / .hex
+```
+
+## Flash
+
+1. Hold **KEY** and press **NRST**. The HSI is trimmed and the ROM USB DFU bootloader starts.
+2. Write `build/ecg_wrist.hex` with STM32CubeProgrammer over USB (or `STM32_Programmer_CLI -c port=usb1 -w build/ecg_wrist.hex -v`).
+3. Press NRST to run.
+
+Do not enter DFU through BOOT0 on this board; that path skips the HSI trim. Recovery steps for a broken application are in [firmware/FLASHING.md](firmware/FLASHING.md).
+
+## Recording format
+
+`ECG_nnnn.BIN`: a 512-byte header (sample rate, VREF, sample count, duration, session / segment / start time, ring-buffer peak) followed by one little-endian `uint32` per sample (24-bit two's-complement code + flags). Details: [firmware/src/ecglog.h](firmware/src/ecglog.h).
+
+```sh
+python tools/ecg_bin2csv.py "E:/ECG_*.BIN" --plot
+```
+
+## Status
+
+- Working on hardware: KEY-based USB updates, ADS1220 SPI, SD logging, lead-off segmentation, boot diagnostics.
+- In progress: getting a clean ECG trace. Recordings so far show mains (60 Hz) interference and a weak heartbeat, traced to electrode contact during the tests (the AD8232 output reads 1.65 V with electrodes on and 0.5 V with them off).
+- Next: convert the AD8232 module to a 2-electrode (wrist + finger) configuration.
+
+See [WORKLOG.md](WORKLOG.md) for the dated log.
+
+## Third-party code and references
+
+- CMSIS Core (Arm, Apache-2.0) and STM32F4 CMSIS device files (ST, Apache-2.0): `firmware/vendor/cmsis/`
+- FatFs R0.15 (ChaN, BSD-style): `firmware/vendor/fatfs/`
+- AD8232 module modification images are derived from SparkFun's *AD8232 Heart Rate Monitor* schematic (CC BY-SA 3.0).
+- Vendor datasheets and reference manuals are not redistributed here; links are in [docs/README.md](docs/README.md).
