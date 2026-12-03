@@ -28,6 +28,8 @@
 
 #define DATA_RATE        ADS_DR_1000
 #define SYNC_INTERVAL_MS 2000u      /* f_sync period: limits data lost on power cut */
+#define REC_DIAG_MS      10000u     /* REC_DIAG.TXT written this long after recording starts */
+#define BOOT_DIAG        0          /* 1 = ADC_DIAG.TXT at boot (21.5 s trace); 0 = start recording at once */
 
 typedef enum { ST_IDLE, ST_REC, ST_ERROR } state_t;
 enum { ERR_NONE = 0, ERR_CLOCK = 1, ERR_ADC = 2, ERR_SD = 3 };
@@ -163,11 +165,13 @@ static void adc_diagnostics(void)
         { 13, "(AVDD-AVSS)/4 monitor: uses internal 2.048 V ref, AVDD = code*8.192/8388608 V (mV column assumes 3.3 V ref, ignore)" },
         { 14, "inputs shorted to mid-supply (expect ~0)" },
     };
-    static char buf[768];
+    static char buf[3072];
     char *p = buf;
 
     ad8232_enable(true);
     delay_ms(1500);                      /* AD8232 output settles */
+    p = put_str(p, AD8232_TWO_ELECTRODE ? "AD8232 mode: 2-electrode (AC lead-off, LO+ only)\r\n"
+                                        : "AD8232 mode: 3-electrode (DC lead-off, LO+ and LO-)\r\n");
     p = put_str(p, "ADS1220 diagnostics: VREF = AVDD (3.3 V nominal), PGA bypassed, 32-sample average\r\n");
     for (uint32_t i = 0; i < sizeof ch / sizeof ch[0]; i++) {
         bool ok;
@@ -184,8 +188,62 @@ static void adc_diagnostics(void)
         }
         p = put_str(p, "\r\n");
     }
-    ad8232_enable(false);
+
+    /* Trace: AIN0 and the raw LO+/LO- pins every 0.5 s for 20 s while the LED
+     * is on. Attaching / removing the electrodes during the trace shows whether
+     * the AD8232 output actually reaches AIN0 and whether lead-off works. */
+    p = put_str(p, "\r\nTrace while the LED is on (20 s, every 0.5 s). Attach / remove the electrodes during it.\r\n"
+                   "LO+ / LO- are raw pin levels: 1 = high (electrode off). Expected with electrodes on: AIN0 ~1650 mV, LO+=0\r\n");
+    led_on();
+    uint32_t t0 = millis();
+    for (uint32_t k = 0; k < 40; k++) {
+        while ((uint32_t)(millis() - t0) < k * 500u) { }
+        bool ok;
+        int32_t c = ads1220_measure_mux(8, 16, &ok);
+        bool lop = gpio_read(AD_LOP_PORT, AD_LOP_PIN);
+        bool lon = gpio_read(AD_LON_PORT, AD_LON_PIN);
+        p = put_str(p, "t=");
+        p = put_int(p, (int32_t)(k * 500u));
+        p = put_str(p, " ms  AIN0 mV=");
+        p = ok ? put_int(p, (int32_t)((int64_t)c * 3300 / 8388608)) : put_str(p, "timeout");
+        p = put_str(p, lop ? "  LO+=1" : "  LO+=0");
+        p = put_str(p, lon ? "  LO-=1\r\n" : "  LO-=0\r\n");
+    }
+    led_off();
+
+    /* AD8232 stays on: recording starts right after, and a shutdown/restart
+     * cycle would make the high-pass filters and lead-off detection settle again. */
     ecglog_write_text("ADC_DIAG.TXT", buf, (uint32_t)(p - buf));
+}
+
+/* Ten seconds into recording: what the acquisition state machine saw. */
+static void rec_diagnostics(void)
+{
+    static char b[512];
+    acq_debug_t d;
+    acq_debug(&d);
+    static const char *const st[] = { "idle", "settling", "run", "off (lead-off, ADC paused)" };
+    char *p = b;
+    p = put_str(p, "Recording mode, first 10 s\r\n");
+    p = put_str(p, "DRDY interrupts: ");
+    p = put_int(p, (int32_t)d.drdy);
+    p = put_str(p, " (expect ~10000 if the ADC ran the whole time)\r\n");
+    p = put_str(p, "  of which LO high: ");
+    p = put_int(p, (int32_t)d.lo_high);
+    p = put_str(p, "\r\nADC restarts after lead-off: ");
+    p = put_int(p, (int32_t)d.resumes);
+    p = put_str(p, "\r\nSegments started: ");
+    p = put_int(p, (int32_t)d.segments);
+    p = put_str(p, "\r\nState now: ");
+    p = put_str(p, d.state < 4 ? st[d.state] : "?");
+    p = put_str(p, "\r\nSettle samples left: ");
+    p = put_int(p, (int32_t)d.settle_left);
+    p = put_str(p, "\r\nECG file open: ");
+    p = put_str(p, ecglog_is_open() ? "yes" : "no");
+    p = put_str(p, "\r\nLO+ pin now: ");
+    p = put_str(p, gpio_read(AD_LOP_PORT, AD_LOP_PIN) ? "1 (off)" : "0 (on)");
+    p = put_str(p, "\r\n");
+    ecglog_write_text("REC_DIAG.TXT", b, (uint32_t)(p - b));
 }
 
 /* ---- session control ----------------------------------------------------- */
@@ -254,14 +312,20 @@ int main(void)
     }
 
     s_adc_ok = ads1220_init(DATA_RATE);
-    if (s_adc_ok && ecglog_mount()) adc_diagnostics();
+    if (BOOT_DIAG && s_adc_ok && ecglog_mount()) adc_diagnostics();
     if (s_adc_ok) start_recording(); else fail(ERR_ADC);
+    uint32_t t_rec = millis();
+    bool rec_diag_done = false;
 
     for (;;) {
         bool key = key_event();
         switch (s_state) {
         case ST_REC:
             recording_step();
+            if (!rec_diag_done && (uint32_t)(millis() - t_rec) >= REC_DIAG_MS) {
+                rec_diag_done = true;
+                rec_diagnostics();
+            }
             if (key && s_state == ST_REC) stop_recording();
             break;
         case ST_IDLE:

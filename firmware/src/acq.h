@@ -35,3 +35,13 @@ uint32_t acq_pop(uint32_t *dst, uint32_t max);
 uint32_t acq_dropped(void);             /* total dropped since acq_start */
 uint32_t acq_high_water(void);          /* most records waiting in the buffer since acq_start */
 bool     acq_paused(void);              /* true while electrodes are off or settling */
+
+typedef struct {
+    uint32_t drdy;          /* DRDY interrupts since acq_start */
+    uint32_t lo_high;       /* of those, how many saw LO+/LO- high */
+    uint32_t resumes;       /* ADC restarts after lead-off */
+    uint32_t state;         /* 0 idle, 1 settling, 2 run, 3 off */
+    uint32_t settle_left;   /* samples still to discard */
+    uint32_t segments;      /* segments started */
+} acq_debug_t;
+void     acq_debug(acq_debug_t *d);     /* bench diagnostics (REC_DIAG.TXT) */

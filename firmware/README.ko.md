@@ -87,7 +87,7 @@ cd C:\codes\ECG_Wrist\firmware; cmake -S . -B build -G Ninja; cmake --build buil
 
 **전원을 끄기 전에 KEY를 눌러 정지하세요.** 그래야 마지막 파일 헤더에 실측 샘플레이트가 기록됩니다.
 
-**리드오프 설정:** `src/ad8232.h`의 `AD8232_TWO_ELECTRODE`가 **현재 0**(3전극·DC 리드오프 — LO+/LO−, 개조 안 한 모듈 시험용)이에요. 2전극(AC 리드오프 — LO+만)으로 쓰려면 모듈을 개조하고([`../docs/AD8232_2ELECTRODE_MOD.md`](../docs/AD8232_2ELECTRODE_MOD.md)) 1로 바꾸세요.
+**리드오프 설정:** `src/ad8232.h`의 `AD8232_TWO_ELECTRODE`가 **현재 1**(2026-11-29부터)이에요. 2전극(왼손목 + 오른손 손가락)·AC 리드오프 — LO+만 사용하고, 개조한 모듈이 필요해요([`../docs/AD8232_2ELECTRODE_MOD.md`](../docs/AD8232_2ELECTRODE_MOD.md)). 개조하지 않은 모듈로 시험할 때는 0(3전극·DC 리드오프 — LO+/LO−)으로 되돌리세요.
 
 ### LED (PC13)
 

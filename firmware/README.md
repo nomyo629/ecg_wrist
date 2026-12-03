@@ -95,7 +95,7 @@ All files of one session share a `session` number in the header (the number of t
 
 **Press KEY to stop before switching off.** Otherwise the last file's header does not get the measured sample rate.
 
-**Lead-off setting:** `AD8232_TWO_ELECTRODE` in `src/ad8232.h` is **currently 0**. That means 3 electrodes with DC lead-off detection, using LO+ and LO−, for testing the unmodified module. To use 2 electrodes (AC lead-off, LO+ only), modify the module ([`../docs/AD8232_2ELECTRODE_MOD.md`](../docs/AD8232_2ELECTRODE_MOD.md)) and set it to 1.
+**Lead-off setting:** `AD8232_TWO_ELECTRODE` in `src/ad8232.h` is **currently 1** (since 2026-11-29). That means 2 electrodes (left wrist + right-hand finger) with AC lead-off detection, using LO+ only. It needs the modified module ([`../docs/AD8232_2ELECTRODE_MOD.md`](../docs/AD8232_2ELECTRODE_MOD.md)). With an unmodified module, set it back to 0: 3 electrodes, DC lead-off, LO+ and LO−.
 
 ### LED (PC13)
 

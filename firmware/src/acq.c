@@ -7,6 +7,10 @@
 /* Discard windows (AD8232 datasheet: HPF needs time to settle) */
 #define SETTLE_START_MS     1000u
 #define SETTLE_RECONNECT_MS 1500u
+/* Lead-off must persist this long before it counts. In 2-electrode AC mode,
+ * mains interference makes LO+ blip once per 60 Hz cycle (bench, 2026-11-29:
+ * 600 blips in 10 s, ~8 % of samples), which restarted settling forever. */
+#define LEADOFF_DEBOUNCE_MS 200u
 
 typedef enum {
     A_IDLE,         /* acquisition stopped */
@@ -23,9 +27,11 @@ static volatile uint32_t s_high_water;
 static volatile bool     s_gap;
 static volatile astate_t s_state;
 static uint32_t          s_settle_left, s_settle_reconn;
+static uint32_t          s_lo_run, s_lo_debounce;   /* consecutive LO-high samples, threshold */
 static uint32_t          s_segment;
 static uint32_t          s_t0;             /* millis() at acq_start */
 static uint32_t          s_last_ms;        /* time of the last recorded sample */
+static volatile uint32_t s_dbg_drdy, s_dbg_lohigh, s_dbg_resumes, s_dbg_segments;
 
 /* ---- producer side (DRDY ISR, or main with EXTI0 masked) ----------------- */
 
@@ -71,18 +77,22 @@ void ads1220_on_drdy(void)
     int32_t raw = ads1220_read_data();
     uint8_t lo  = ad8232_leadoff();
     uint32_t now = millis() - s_t0;
+    s_dbg_drdy++;
+    if (lo) { s_dbg_lohigh++; s_lo_run++; } else { s_lo_run = 0; }
+    bool off = s_lo_run >= s_lo_debounce;          /* short blips are ignored */
 
     switch (s_state) {
     case A_RUN:
-        if (lo) break;                              /* -> pause below */
+        if (off) break;                             /* -> pause below */
         push_sample(raw, now);
         return;
 
     case A_SETTLING:
-        if (lo) break;
+        if (off) break;
         if (s_settle_left) { s_settle_left--; return; }
         if (!push_marker(ACQ_MARK_START, now)) return;   /* buffer full: retry next sample */
         s_state = A_RUN;
+        s_dbg_segments++;
         push_sample(raw, now);
         return;
 
@@ -107,8 +117,11 @@ void acq_start(uint16_t rate_sps)
     s_segment = 0;
     s_settle_reconn = (uint32_t)rate_sps * SETTLE_RECONNECT_MS / 1000u;
     s_settle_left   = (uint32_t)rate_sps * SETTLE_START_MS / 1000u;
+    s_lo_debounce   = (uint32_t)rate_sps * LEADOFF_DEBOUNCE_MS / 1000u;
+    s_lo_run        = 0;
     s_t0 = millis();
     s_last_ms = 0;
+    s_dbg_drdy = s_dbg_lohigh = s_dbg_resumes = s_dbg_segments = 0;
     s_state = A_SETTLING;
 
     ad8232_enable(true);
@@ -121,7 +134,9 @@ void acq_poll(void)
 
     NVIC_DisableIRQ(EXTI0_IRQn);                /* SPI1 is shared with the ISR */
     s_settle_left = s_settle_reconn;
+    s_lo_run = 0;
     s_state = A_SETTLING;
+    s_dbg_resumes++;
     ads1220_resume();
     NVIC_EnableIRQ(EXTI0_IRQn);
 }
@@ -151,3 +166,13 @@ uint32_t acq_dropped(void) { return s_dropped; }
 uint32_t acq_high_water(void) { return s_high_water; }
 
 bool acq_paused(void) { return s_state != A_RUN; }
+
+void acq_debug(acq_debug_t *d)
+{
+    d->drdy = s_dbg_drdy;
+    d->lo_high = s_dbg_lohigh;
+    d->resumes = s_dbg_resumes;
+    d->state = (uint32_t)s_state;
+    d->settle_left = s_settle_left;
+    d->segments = s_dbg_segments;
+}
